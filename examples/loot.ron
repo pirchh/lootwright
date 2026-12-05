@@ -1,0 +1,79 @@
+// Example loot tables for lootwright.
+//
+// Try it:
+//   cargo run --example demo
+//   cargo run --features cli -- simulate examples/loot.ron --table boss_chest --rolls 100000 --stat level=35
+(
+    // Higher rank = rarer. Luck multiplies weights by 2^(luck * rank).
+    tiers: {
+        "common": 0,
+        "uncommon": 1,
+        "rare": 2,
+        "epic": 3,
+        "legendary": 4,
+    },
+    tables: {
+        // A nested table, referenced by the chests below.
+        "gems": (
+            entries: [
+                (item: "quartz",   weight: 50, tier: "common", quantity: Uniform(1, 3)),
+                (item: "amethyst", weight: 25, tier: "uncommon"),
+                (item: "sapphire", weight: 15, tier: "rare"),
+                (item: "ruby",     weight: 8,  tier: "rare"),
+                (item: "diamond",  weight: 2,  tier: "epic"),
+            ],
+        ),
+
+        "wooden_chest": (
+            picks: Uniform(1, 2),            // one or two weighted picks
+            entries: [
+                (item: "copper_coin", guaranteed: true, quantity: Uniform(5, 20)),
+                (item: "bread", weight: 40, tier: "common", quantity: Uniform(1, 2)),
+                (item: "torch", weight: 30, tier: "common", quantity: Binomial(4, 0.5)),
+                (table: "gems", weight: 10),
+                (weight: 20),                // no item and no table: "nothing"
+            ],
+        ),
+
+        "iron_chest": (
+            picks: Fixed(2),
+            replacement: false,              // never the same entry twice per roll
+            entries: [
+                (item: "silver_coin", guaranteed: true, quantity: Uniform(3, 8)),
+                (item: "iron_sword",  weight: 20, tier: "uncommon"),
+                (item: "iron_shield", weight: 20, tier: "uncommon"),
+                (item: "health_potion", weight: 30, tier: "common",
+                    quantity: Weighted([(1, 6.0), (2, 3.0), (3, 1.0)])),
+                (table: "gems", weight: 20),
+                (item: "desert_scarab", weight: 10, tier: "rare",
+                    conditions: [HasTag("biome:desert")]),
+            ],
+        ),
+
+        "boss_chest": (
+            picks: Fixed(3),
+            replacement: false,
+            // Bad-luck protection: after 10 rolls without a legendary, legendary
+            // weights grow by +50% per further miss; the 25th roll without one
+            // forces a legendary.
+            pity: (
+                target: MinTier("legendary"),
+                soft_start: 10,
+                soft_step: 0.5,
+                hard: 25,
+            ),
+            entries: [
+                (item: "gold_coin", guaranteed: true, quantity: Uniform(50, 120)),
+                (table: "gems", weight: 30, label: "gem_roll"),
+                (item: "boss_trophy",    weight: 25, tier: "uncommon"),
+                (item: "enchanted_ring", weight: 15, tier: "rare"),
+                (item: "dragon_scale",   weight: 12, tier: "epic",
+                    conditions: [Min("level", 20)]),
+                (item: "crown_of_ages",  weight: 1, tier: "legendary"),
+                (item: "void_blade",     weight: 1, tier: "legendary",
+                    conditions: [Min("level", 30)]),
+                (weight: 16),
+            ],
+        ),
+    },
+)

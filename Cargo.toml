@@ -1,0 +1,55 @@
+[package]
+name = "lootwright"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+description = "Data-driven, deterministic loot tables: weighted/nested tables, conditions, luck, pity, validation and exact drop-rate analysis"
+license = "MIT OR Apache-2.0"
+authors = ["Charlie Ryan"]
+repository = "https://github.com/pirchh/lootwright"
+documentation = "https://docs.rs/lootwright"
+readme = "README.md"
+keywords = ["gamedev", "loot", "random", "drop-table", "bevy"]
+categories = ["game-development", "algorithms", "simulation"]
+exclude = ["/.github", "/target"]
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
+
+[features]
+default = ["serde", "ron", "json", "toml"]
+serde = ["dep:serde", "rand_chacha/serde"]
+ron = ["serde", "dep:ron"]
+json = ["serde", "dep:serde_json"]
+toml = ["serde", "dep:toml"]
+cli = ["ron", "json", "toml", "dep:clap"]
+bevy = ["dep:bevy"]
+
+[dependencies]
+rand_chacha = "0.10"
+rand_core = "0.10"
+thiserror = "2"
+serde = { version = "1", features = ["derive", "rc"], optional = true }
+ron = { version = "0.12", optional = true }
+serde_json = { version = "1", optional = true }
+toml = { version = "1", optional = true }
+clap = { version = "4", features = ["derive"], optional = true }
+bevy = { version = "0.20", default-features = false, optional = true }
+
+[dev-dependencies]
+criterion = "0.8"
+proptest = "1"
+
+[[bin]]
+name = "lootwright"
+path = "src/bin/lootwright.rs"
+required-features = ["cli"]
+
+[[example]]
+name = "demo"
+required-features = ["ron"]
+
+[[bench]]
+name = "rolls"
+harness = false
